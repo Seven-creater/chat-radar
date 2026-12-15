@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sqlite3
 
-HOSTS = ('codex', 'workbuddy', 'trae', 'zcode', 'claude')
+HOSTS = ('codex', 'workbuddy', 'trae', 'zcode', 'claude', 'doubaowork')
 
 
 def detect(script, env, requested=None):
@@ -15,6 +15,8 @@ def detect(script, env, requested=None):
     evidence = set()
     if root.parent.name == 'skills' and folder in {'.'+h for h in HOSTS}:
         evidence.add(folder[1:])
+    if root.parent.parts[-4:] == ('.doubaowork', 'agent_mode', 'workspace', '.user_skills'):
+        evidence.add('doubaowork')
     if env.get('CODEX_THREAD_ID'):
         evidence.add('codex')
     if env.get('CLAUDECODE') == '1' or env.get('CLAUDE_CODE_SESSION_ID'):
@@ -36,6 +38,10 @@ def run(args):
         return dict(result, **claude_code.collect(args))
     if getattr(args,'recent',None) is not None:
         raise ValueError('--recent 仅适用于 Claude Code')
+    if host == 'doubaowork':
+        return dict(result, local_reader=False, native=[
+            'im_list_conversations', 'im_search_conversation', 'im_get_conversation_messages'
+        ])
     if host == 'codex':
         return dict(result, native=['list_threads','read_thread'],
                     exclude=os.environ.get('CODEX_THREAD_ID') or args.exclude)
